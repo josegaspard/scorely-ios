@@ -1,0 +1,238 @@
+import UIKit
+import WebKit
+import SafariServices
+
+/// Scorely dentro de la app: carga https://scorely.bet a pantalla completa.
+/// - Marca la sesión como «en app» (sessionStorage sc_app=1) antes de que cargue la página: la web oculta entonces
+///   banners de casas de apuestas, enlaces /ir/<operador>/ y patrocinados (misma regla que la app Android, lib/views.js).
+/// - Los enlaces de scorely.bet se quedan en la app; los externos abren en Safari; /ir/ se bloquea.
+final class WebViewController: UIViewController {
+    private var webView: WKWebView!
+    private let progress = UIProgressView(progressViewStyle: .bar)
+    private let refresh = UIRefreshControl()
+    private let offline = OfflineView()
+    private var progressObs: NSKeyValueObservation?
+
+    override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
+
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        view.backgroundColor = Brand.background
+
+        let config = WKWebViewConfiguration()
+        config.allowsInlineMediaPlayback = true
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.websiteDataStore = .default()
+        config.applicationNameForUserAgent = "ScorelyApp-iOS/1.0 Mobile/15E148 Safari/604.1"
+        let mark = """
+        (function(){try{if(/(^|\\.)scorely\\.bet$/.test(location.hostname)){sessionStorage.setItem('sc_app','1');localStorage.setItem('sc_app','1');document.documentElement.classList.add('en-app');}}catch(e){}})();
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: mark, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+
+        webView = WKWebView(frame: .zero, configuration: config)
+        webView.navigationDelegate = self
+        webView.uiDelegate = self
+        webView.allowsBackForwardNavigationGestures = true
+        webView.isOpaque = false
+        webView.backgroundColor = Brand.background
+        webView.scrollView.backgroundColor = Brand.background
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
+        if #available(iOS 16.4, *) { webView.isInspectable = true }
+        webView.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(webView)
+
+        refresh.tintColor = Brand.accent
+        refresh.addTarget(self, action: #selector(reload), for: .valueChanged)
+        webView.scrollView.refreshControl = refresh
+
+        progress.progressTintColor = Brand.accent
+        progress.trackTintColor = .clear
+        progress.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(progress)
+
+        offline.isHidden = true
+        offline.retry.addTarget(self, action: #selector(retry), for: .touchUpInside)
+        offline.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(offline)
+
+        NSLayoutConstraint.activate([
+            webView.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            progress.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            progress.heightAnchor.constraint(equalToConstant: 2),
+            offline.topAnchor.constraint(equalTo: view.topAnchor),
+            offline.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+            offline.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            offline.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+        ])
+
+        progressObs = webView.observe(\.estimatedProgress, options: [.new]) { [weak self] wv, _ in
+            guard let self else { return }
+            self.progress.setProgress(Float(wv.estimatedProgress), animated: true)
+            self.progress.isHidden = wv.estimatedProgress >= 1
+        }
+
+        webView.load(URLRequest(url: Brand.home))
+    }
+
+    func open(deepLink url: URL) {
+        var target = url
+        if url.scheme == "scorely" {
+            var c = URLComponents()
+            c.scheme = "https"; c.host = "scorely.bet"
+            c.path = "/" + [url.host, url.path].compactMap { $0 }.joined().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+            c.query = url.query
+            target = c.url ?? Brand.home
+        }
+        guard Self.isInternal(target) else { return }
+        webView.load(URLRequest(url: target))
+    }
+
+    @objc private func reload() { webView.reload() }
+
+    @objc private func retry() {
+        offline.isHidden = true
+        if webView.url == nil { webView.load(URLRequest(url: Brand.home)) } else { webView.reload() }
+    }
+
+    static func isInternal(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased() else { return false }
+        return host == "scorely.bet" || host.hasSuffix(".scorely.bet")
+    }
+
+    private static func isAffiliate(_ url: URL) -> Bool {
+        isInternal(url) && url.path.hasPrefix("/ir/")
+    }
+
+    fileprivate func openOutside(_ url: URL) {
+        if url.scheme == "http" || url.scheme == "https" {
+            let safari = SFSafariViewController(url: url)
+            safari.preferredControlTintColor = Brand.accent
+            safari.preferredBarTintColor = Brand.background
+            present(safari, animated: true)
+        } else {
+            UIApplication.shared.open(url)
+        }
+    }
+}
+
+extension WebViewController: WKNavigationDelegate {
+    func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
+                 decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = action.request.url else { return decisionHandler(.cancel) }
+        if Self.isAffiliate(url) { return decisionHandler(.cancel) }
+        // iframes (vídeos de YouTube, etc.) se cargan tal cual
+        if action.targetFrame?.isMainFrame == false { return decisionHandler(.allow) }
+        if Self.isInternal(url) || url.scheme == "about" || url.scheme == "blob" || url.scheme == "data" {
+            return decisionHandler(.allow)
+        }
+        decisionHandler(.cancel)
+        openOutside(url)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        refresh.endRefreshing()
+        offline.isHidden = true
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
+        handle(error)
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) {
+        handle(error)
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        webView.reload()
+    }
+
+    private func handle(_ error: Error) {
+        refresh.endRefreshing()
+        let e = error as NSError
+        if e.domain == NSURLErrorDomain && e.code == NSURLErrorCancelled { return }
+        if e.domain == "WebKitErrorDomain" && e.code == 102 { return } // navegación interrumpida por política
+        offline.isHidden = false
+    }
+}
+
+extension WebViewController: WKUIDelegate {
+    // target="_blank" y window.open
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for action: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        if let url = action.request.url {
+            if Self.isAffiliate(url) { return nil }
+            if Self.isInternal(url) { webView.load(action.request) } else { openOutside(url) }
+        }
+        return nil
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
+        let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler() })
+        present(a, animated: true)
+    }
+
+    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
+                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
+        let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
+        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
+        present(a, animated: true)
+    }
+}
+
+/// Pantalla sin conexión con botón de reintentar.
+final class OfflineView: UIView {
+    let retry = UIButton(type: .system)
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = Brand.background
+
+        let icon = UIImageView(image: UIImage(systemName: "wifi.slash"))
+        icon.tintColor = Brand.accent
+        icon.contentMode = .scaleAspectFit
+        icon.heightAnchor.constraint(equalToConstant: 56).isActive = true
+
+        let title = UILabel()
+        title.text = "Sin conexión"
+        title.font = .systemFont(ofSize: 22, weight: .bold)
+        title.textColor = .white
+
+        let body = UILabel()
+        body.text = "Revisa tu internet e inténtalo de nuevo."
+        body.font = .systemFont(ofSize: 16)
+        body.textColor = UIColor(white: 1, alpha: 0.7)
+        body.numberOfLines = 0
+        body.textAlignment = .center
+
+        retry.setTitle("Reintentar", for: .normal)
+        retry.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
+        retry.setTitleColor(Brand.background, for: .normal)
+        retry.backgroundColor = Brand.accent
+        retry.layer.cornerRadius = 10
+        retry.contentEdgeInsets = UIEdgeInsets(top: 12, left: 28, bottom: 12, right: 28)
+
+        let stack = UIStackView(arrangedSubviews: [icon, title, body, retry])
+        stack.axis = .vertical
+        stack.alignment = .center
+        stack.spacing = 14
+        stack.setCustomSpacing(24, after: body)
+        stack.translatesAutoresizingMaskIntoConstraints = false
+        addSubview(stack)
+        NSLayoutConstraint.activate([
+            stack.centerYAnchor.constraint(equalTo: centerYAnchor),
+            stack.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 32),
+            stack.trailingAnchor.constraint(equalTo: trailingAnchor, constant: -32),
+        ])
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) no se usa") }
+}

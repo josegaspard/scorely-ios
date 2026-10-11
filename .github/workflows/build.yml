@@ -1,0 +1,42 @@
+name: Compilar app iOS
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  ipa:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: XcodeGen
+        run: brew install xcodegen && xcodegen generate
+      - name: Compilar (sin firmar)
+        run: |
+          xcodebuild -project Scorely.xcodeproj -scheme Scorely -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build | tail -40
+          test -d build/Build/Products/Release-iphoneos/Scorely.app
+      - name: Empaquetar .ipa y proyecto Xcode
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/Scorely.app out/Payload/
+          (cd out && zip -qry Scorely.ipa Payload && rm -rf Payload)
+          zip -qry out/Scorely-proyecto-Xcode.zip Scorely Scorely.xcodeproj project.yml
+          /usr/libexec/PlistBuddy -c Print build/Build/Products/Release-iphoneos/Scorely.app/Info.plist | head -40
+          ls -la out
+      - name: Compilar para simulador (prueba)
+        run: |
+          xcodebuild -project Scorely.xcodeproj -scheme Scorely -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath simbuild \
+            CODE_SIGNING_ALLOWED=NO build | tail -5
+          xcrun simctl list devices available | grep -m1 -E "iPhone 1[5-7]" || true
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys;d=json.load(sys.stdin)['devices'];print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          xcrun simctl boot "$UDID"
+          xcrun simctl install "$UDID" simbuild/Build/Products/Debug-iphonesimulator/Scorely.app
+          xcrun simctl launch "$UDID" bet.scorely.app
+          sleep 25
+          xcrun simctl io "$UDID" screenshot out/captura-simulador.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: scorely-ios
+          path: out/
