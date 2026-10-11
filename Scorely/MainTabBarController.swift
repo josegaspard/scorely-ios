@@ -137,8 +137,8 @@ final class SettingsViewController: UITableViewController {
     private weak var tabs: MainTabBarController?
     private var t: Strings { tabs?.edition.t ?? Edition.suggested.t }
 
-    private enum Row { case edition, account, clearCache, privacy, version }
-    private let sections: [[Row]] = [[.edition, .account], [.clearCache, .privacy], [.version]]
+    private enum Row { case edition, account, clearCache, privacy, contact, version }
+    private let sections: [[Row]] = [[.edition, .account], [.clearCache, .privacy, .contact], [.version]]
 
     init(tabs: MainTabBarController) {
         self.tabs = tabs
@@ -181,6 +181,8 @@ final class SettingsViewController: UITableViewController {
             c.accessoryType = .none
         case .privacy:
             conf.text = t.privacy; conf.image = UIImage(systemName: "hand.raised")
+        case .contact:
+            conf.text = t.contact; conf.image = UIImage(systemName: "envelope")
         case .version:
             let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
             let b = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
@@ -218,6 +220,8 @@ final class SettingsViewController: UITableViewController {
             let s = SFSafariViewController(url: tabs.edition.privacy)
             s.preferredControlTintColor = Brand.accent
             present(s, animated: true)
+        case .contact:
+            tabs.openInToday(tabs.edition.contact)
         case .version:
             break
         }

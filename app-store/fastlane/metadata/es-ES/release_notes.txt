@@ -1,0 +1,1 @@
+Primera versión de Scorely para iPhone: resultados en vivo, tablas, estadísticas, noticias por país, selector de edición, compartir y modo sin conexión.

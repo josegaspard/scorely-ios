@@ -1,0 +1,1 @@
+First release of Scorely for iPhone: live scores, tables, stats, news by country, edition picker, sharing and an offline screen.

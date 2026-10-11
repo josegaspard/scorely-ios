@@ -42,6 +42,38 @@ final class WebViewController: UIViewController {
         """
         config.userContentController.addUserScript(
             WKUserScript(source: mark, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Sin seguimiento publicitario dentro de la app (App Store «Tracking: No»): modo de consentimiento de Google
+        // con almacenamiento y señales de anuncios denegados antes de que cargue GTM; la analítica normal sigue.
+        let consent = """
+        window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+        gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'granted'});
+        gtag('set','allow_google_signals',false);gtag('set','allow_ad_personalization_signals',false);
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: consent, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Sin marcas de casas de apuestas en las cuotas (norma 5.3): «1X2 · DraftKings» → «1X2», etc.
+        let noBrands = """
+        (function(){var L=(document.documentElement.lang||'es').slice(0,2),M=L==='en'?'the market':L==='pt'?'o mercado':'el mercado';
+        var R=[[/\\s*·\\s*DraftKings/g,''],[/^\\s*DraftKings\\s*$/,''],[/(Cuotas|Odds) de DraftKings/g,'$1'],[/DraftKings odds/g,'Odds'],
+        [/(pela|pelo|por) (a )?DraftKings/g,L==='pt'?'pelo mercado':'por '+M],[/(da|de) DraftKings/g,L==='pt'?'do mercado':'del mercado'],
+        [/by DraftKings/g,'by the market'],[/ a DraftKings/g,' '+M],[/DraftKings/g,M]];
+        function fix(n){var v=n.nodeValue;if(v.indexOf('DraftKings')<0)return;R.forEach(function(r){v=v.replace(r[0],r[1]);});n.nodeValue=v;}
+        function clean(root){var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),n;while((n=w.nextNode()))fix(n);}
+        clean(document.body);new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(x){
+        if(x.nodeType===1)clean(x);else if(x.nodeType===3)fix(x);});});}).observe(document.body,{childList:true,subtree:true});})();
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: noBrands, injectionTime: .atDocumentEnd, forMainFrameOnly: true))
+
+        // Botón «Compartir» de la web (navigator.share) → hoja de compartir nativa del iPhone
+        let share = """
+        (function(){var h=window.webkit&&window.webkit.messageHandlers&&window.webkit.messageHandlers.share;if(!h)return;
+        navigator.share=function(d){d=d||{};h.postMessage({title:String(d.title||document.title),url:String(d.url||location.href),text:String(d.text||'')});return Promise.resolve();};
+        navigator.canShare=function(){return true;};})();
+        """
+        config.userContentController.addUserScript(
+            WKUserScript(source: share, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(WeakMessageHandler(self), name: "share")
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -152,6 +184,29 @@ final class WebViewController: UIViewController {
         } else {
             UIApplication.shared.open(url)
         }
+    }
+}
+
+extension WebViewController: WKScriptMessageHandler {
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard message.name == "share", let body = message.body as? [String: String] else { return }
+        var items: [Any] = []
+        if let u = body["url"].flatMap(URL.init(string:)) { items.append(u) }
+        let title = body["title"] ?? ""
+        if !title.isEmpty { items.insert(title, at: 0) }
+        guard !items.isEmpty else { return }
+        let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
+        sheet.popoverPresentationController?.sourceView = view
+        present(sheet, animated: true)
+    }
+}
+
+/// Evita el ciclo de retención WKUserContentController → controlador.
+final class WeakMessageHandler: NSObject, WKScriptMessageHandler {
+    private weak var target: WKScriptMessageHandler?
+    init(_ target: WKScriptMessageHandler) { self.target = target }
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        target?.userContentController(ucc, didReceive: message)
     }
 }
 

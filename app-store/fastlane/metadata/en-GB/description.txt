@@ -1,0 +1,23 @@
+Scorely gives you live scores for football, basketball and more, with kick-off times in your own time zone.
+
+What you get in Scorely:
+• Live scores that refresh by themselves every 30 seconds.
+• Today's matches and upcoming fixtures for every competition.
+• League tables for the Premier League, LaLiga, Champions League, Copa Libertadores, Liga MX and many more.
+• A page for every match, team and player: recent form, squad, top scorers and results.
+• Player stats: goals, assists and cards, updated daily from official data.
+• Results from recent days with an archive by date and by competition.
+• Our own football and sports news, written for each country.
+• NBA, MLB, NHL, American football and MMA as well as football.
+• Community predictions and a tipster ranking, with points and badges only, no money involved.
+
+Built for iPhone:
+• A tab bar that takes you straight to Today, Results, News and Settings.
+• Edition picker: United Kingdom, United States, Spain, Mexico, Peru, Colombia, Chile, Argentina and Brazil. Each edition has its own leagues and local time, and you can switch any time.
+• Share any match with the iPhone share sheet.
+• If you lose your connection, the app tells you and reloads with one tap.
+• Settings: edition, clear cache, privacy, contact and version.
+
+An account is optional: it lets you save favourites, make predictions and follow tipsters. Everything else works without signing up.
+
+Scorely does not take bets or payments, and the app does not link to bookmakers. For users aged 18 and over.
