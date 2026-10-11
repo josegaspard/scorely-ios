@@ -7,10 +7,22 @@ import SafariServices
 ///   banners de casas de apuestas, enlaces /ir/<operador>/ y patrocinados (misma regla que la app Android, lib/views.js).
 /// - Los enlaces de scorely.bet se quedan en la app; los externos abren en Safari; /ir/ se bloquea.
 final class WebViewController: UIViewController {
-    private var webView: WKWebView!
+    private(set) var webView: WKWebView!
+    private(set) var startURL: URL
+    private let strings: Strings
+    /// Un solo almacén de cookies/sesión para todas las pestañas (el login vale en todas)
+    static let processPool = WKProcessPool()
+
+    init(startURL: URL, strings: Strings) {
+        self.startURL = startURL
+        self.strings = strings
+        super.init(nibName: nil, bundle: nil)
+    }
+
+    required init?(coder: NSCoder) { fatalError("init(coder:) no se usa") }
     private let progress = UIProgressView(progressViewStyle: .bar)
     private let refresh = UIRefreshControl()
-    private let offline = OfflineView()
+    private lazy var offline = OfflineView(strings: strings)
     private var progressObs: NSKeyValueObservation?
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
@@ -23,6 +35,7 @@ final class WebViewController: UIViewController {
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = []
         config.websiteDataStore = .default()
+        config.processPool = Self.processPool
         config.applicationNameForUserAgent = "ScorelyApp-iOS/1.0 Mobile/15E148 Safari/604.1"
         let mark = """
         (function(){try{if(/(^|\\.)scorely\\.bet$/.test(location.hostname)){sessionStorage.setItem('sc_app','1');localStorage.setItem('sc_app','1');document.documentElement.classList.add('en-app');}}catch(e){}})();
@@ -77,7 +90,28 @@ final class WebViewController: UIViewController {
             self.progress.isHidden = wv.estimatedProgress >= 1
         }
 
-        webView.load(URLRequest(url: Brand.home))
+        webView.load(URLRequest(url: startURL))
+    }
+
+    /// Cambio de edición: nueva página de inicio de la pestaña.
+    func reset(to url: URL) {
+        startURL = url
+        if isViewLoaded { webView.load(URLRequest(url: url)) }
+    }
+
+    /// Tocar otra vez la pestaña: arriba del todo; si ya está arriba, a la página inicial de la pestaña.
+    func tabReselected() {
+        let sv = webView.scrollView
+        let top = -sv.adjustedContentInset.top
+        if sv.contentOffset.y > top + 1 {
+            sv.setContentOffset(CGPoint(x: 0, y: top), animated: true)
+        } else if webView.url?.absoluteString != startURL.absoluteString {
+            webView.load(URLRequest(url: startURL))
+        }
+    }
+
+    func load(_ url: URL) {
+        if isViewLoaded { webView.load(URLRequest(url: url)) } else { startURL = url }
     }
 
     func open(deepLink url: URL) {
@@ -87,7 +121,7 @@ final class WebViewController: UIViewController {
             c.scheme = "https"; c.host = "scorely.bet"
             c.path = "/" + [url.host, url.path].compactMap { $0 }.joined().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             c.query = url.query
-            target = c.url ?? Brand.home
+            target = c.url ?? startURL
         }
         guard Self.isInternal(target) else { return }
         webView.load(URLRequest(url: target))
@@ -97,7 +131,7 @@ final class WebViewController: UIViewController {
 
     @objc private func retry() {
         offline.isHidden = true
-        if webView.url == nil { webView.load(URLRequest(url: Brand.home)) } else { webView.reload() }
+        if webView.url == nil { webView.load(URLRequest(url: startURL)) } else { webView.reload() }
     }
 
     static func isInternal(_ url: URL) -> Bool {
@@ -182,7 +216,7 @@ extension WebViewController: WKUIDelegate {
     func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
                  initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
         let a = UIAlertController(title: nil, message: message, preferredStyle: .alert)
-        a.addAction(UIAlertAction(title: "Cancelar", style: .cancel) { _ in completionHandler(false) })
+        a.addAction(UIAlertAction(title: strings.cancel, style: .cancel) { _ in completionHandler(false) })
         a.addAction(UIAlertAction(title: "OK", style: .default) { _ in completionHandler(true) })
         present(a, animated: true)
     }
@@ -192,8 +226,8 @@ extension WebViewController: WKUIDelegate {
 final class OfflineView: UIView {
     let retry = UIButton(type: .system)
 
-    override init(frame: CGRect) {
-        super.init(frame: frame)
+    init(strings: Strings) {
+        super.init(frame: .zero)
         backgroundColor = Brand.background
 
         let icon = UIImageView(image: UIImage(systemName: "wifi.slash"))
@@ -202,18 +236,18 @@ final class OfflineView: UIView {
         icon.heightAnchor.constraint(equalToConstant: 56).isActive = true
 
         let title = UILabel()
-        title.text = "Sin conexión"
+        title.text = strings.offlineTitle
         title.font = .systemFont(ofSize: 22, weight: .bold)
         title.textColor = .white
 
         let body = UILabel()
-        body.text = "Revisa tu internet e inténtalo de nuevo."
+        body.text = strings.offlineBody
         body.font = .systemFont(ofSize: 16)
         body.textColor = UIColor(white: 1, alpha: 0.7)
         body.numberOfLines = 0
         body.textAlignment = .center
 
-        retry.setTitle("Reintentar", for: .normal)
+        retry.setTitle(strings.retry, for: .normal)
         retry.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold)
         retry.setTitleColor(Brand.background, for: .normal)
         retry.backgroundColor = Brand.accent
