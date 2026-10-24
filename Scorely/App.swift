@@ -39,5 +39,5 @@ final class AppDelegate: UIResponder, UIApplicationDelegate {
 
 enum Brand {
     static let background = UIColor(red: 11 / 255, green: 19 / 255, blue: 36 / 255, alpha: 1)
-    static let accent = UIColor(red: 25 / 255, green: 195 / 255, blue: 125 / 255, alpha: 1)
+    static let accent = UIColor(red: 68 / 255, green: 185 / 255, blue: 53 / 255, alpha: 1)
 }

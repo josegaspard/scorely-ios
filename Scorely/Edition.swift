@@ -1,20 +1,20 @@
 import Foundation
 
-/// Las 9 ediciones de scorely.bet (mismas rutas que la web) + textos de la interfaz nativa por idioma.
+/// Las 9 ediciones de scorely.tv (mismas rutas que la web) + textos de la interfaz nativa por idioma.
 struct Edition: Equatable {
     let code: String      // es-pe, pt-br, en-gb…
     let flag: String
     let name: String
 
     var lang: String { String(code.prefix(2)) }
-    var home: URL { URL(string: "https://scorely.bet/\(code)/")! }
-    var results: URL { URL(string: "https://scorely.bet/\(code)/\(lang == "en" ? "results" : "resultados")/")! }
-    var news: URL { URL(string: "https://scorely.bet/\(code)/\(lang == "en" ? "news" : "noticias")/")! }
-    var account: URL { URL(string: "https://scorely.bet/\(code)/\(lang == "en" ? "account" : lang == "pt" ? "conta" : "cuenta")/")! }
+    var home: URL { URL(string: "https://scorely.tv/\(code)/")! }
+    var results: URL { URL(string: "https://scorely.tv/\(code)/\(lang == "en" ? "results" : "resultados")/")! }
+    var news: URL { URL(string: "https://scorely.tv/\(code)/\(lang == "en" ? "news" : "noticias")/")! }
+    var account: URL { URL(string: "https://scorely.tv/\(code)/\(lang == "en" ? "account" : lang == "pt" ? "conta" : "cuenta")/")! }
     var contact: URL {
-        URL(string: "https://scorely.bet/\(code)/" + (lang == "en" ? "about/#contact" : lang == "pt" ? "sobre-o-scorely/#contato" : "sobre-scorely/#contacto"))!
+        URL(string: "https://scorely.tv/\(code)/" + (lang == "en" ? "about/#contact" : lang == "pt" ? "sobre-o-scorely/#contato" : "sobre-scorely/#contacto"))!
     }
-    var privacy: URL { URL(string: lang == "en" ? "https://scorely.bet/en-gb/privacy/" : "https://scorely.bet/privacidad/")! }
+    var privacy: URL { URL(string: lang == "en" ? "https://scorely.tv/en-gb/privacy/" : "https://scorely.tv/privacidad/")! }
     var t: Strings { Strings.for(lang) }
 
     static let all: [Edition] = [

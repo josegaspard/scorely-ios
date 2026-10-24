@@ -65,7 +65,7 @@ final class MainTabBarController: UITabBarController, UITabBarControllerDelegate
         selectedIndex = current
     }
 
-    /// Abre una URL de scorely.bet en la pestaña Hoy (enlaces profundos, «Mi cuenta»).
+    /// Abre una URL de scorely.tv en la pestaña Hoy (enlaces profundos, «Mi cuenta»).
     func openInToday(_ url: URL) {
         selectedIndex = 0
         today.load(url)

@@ -2,10 +2,10 @@ import UIKit
 import WebKit
 import SafariServices
 
-/// Scorely dentro de la app: carga https://scorely.bet a pantalla completa.
+/// Scorely dentro de la app: carga https://scorely.tv a pantalla completa.
 /// - Marca la sesión como «en app» (sessionStorage sc_app=1) antes de que cargue la página: la web oculta entonces
 ///   banners de casas de apuestas, enlaces /ir/<operador>/ y patrocinados (misma regla que la app Android, lib/views.js).
-/// - Los enlaces de scorely.bet se quedan en la app; los externos abren en Safari; /ir/ se bloquea.
+/// - Los enlaces de scorely.tv se quedan en la app; los externos abren en Safari; /ir/ se bloquea.
 final class WebViewController: UIViewController {
     private(set) var webView: WKWebView!
     private(set) var startURL: URL
@@ -38,7 +38,7 @@ final class WebViewController: UIViewController {
         config.processPool = Self.processPool
         config.applicationNameForUserAgent = "ScorelyApp-iOS/1.0 Mobile/15E148 Safari/604.1"
         let mark = """
-        (function(){try{if(/(^|\\.)scorely\\.bet$/.test(location.hostname)){sessionStorage.setItem('sc_app','1');localStorage.setItem('sc_app','1');document.documentElement.classList.add('en-app');}}catch(e){}})();
+        (function(){try{if(/(^|\\.)scorely\\.tv$/.test(location.hostname)){sessionStorage.setItem('sc_app','1');localStorage.setItem('sc_app','1');document.documentElement.classList.add('en-app');}}catch(e){}})();
         """
         config.userContentController.addUserScript(
             WKUserScript(source: mark, injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -150,7 +150,7 @@ final class WebViewController: UIViewController {
         var target = url
         if url.scheme == "scorely" {
             var c = URLComponents()
-            c.scheme = "https"; c.host = "scorely.bet"
+            c.scheme = "https"; c.host = "scorely.tv"
             c.path = "/" + [url.host, url.path].compactMap { $0 }.joined().trimmingCharacters(in: CharacterSet(charactersIn: "/"))
             c.query = url.query
             target = c.url ?? startURL
@@ -168,7 +168,7 @@ final class WebViewController: UIViewController {
 
     static func isInternal(_ url: URL) -> Bool {
         guard let host = url.host?.lowercased() else { return false }
-        return host == "scorely.bet" || host.hasSuffix(".scorely.bet")
+        return host == "scorely.tv" || host.hasSuffix(".scorely.tv")
     }
 
     private static func isAffiliate(_ url: URL) -> Bool {
