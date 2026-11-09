@@ -12,6 +12,9 @@ from pathlib import Path
 import jwt
 
 BUNDLE = "bet.scorely.app"
+WIDGET = "bet.scorely.app.widget"
+# Capacidades que usa la app (avisos, Universal Links, App Group con el widget) y el widget
+CAPS = {BUNDLE: ["PUSH_NOTIFICATIONS", "ASSOCIATED_DOMAINS", "APP_GROUPS"], WIDGET: ["APP_GROUPS"]}
 API = "https://api.appstoreconnect.apple.com/v1"
 KEY_ID, ISSUER = os.environ["KEY_ID"], os.environ["ISSUER"]
 P8 = (Path.home() / ".appstoreconnect/private_keys" / f"AuthKey_{KEY_ID}.p8").read_text()
@@ -23,7 +26,7 @@ def token():
                       P8, algorithm="ES256", headers={"kid": KEY_ID, "typ": "JWT"})
 
 
-def call(method, path, body=None):
+def call(method, path, body=None, ok=()):
     req = urllib.request.Request(API + path, method=method,
                                  data=json.dumps(body).encode() if body else None,
                                  headers={"Authorization": f"Bearer {token()}", "Content-Type": "application/json"})
@@ -32,6 +35,8 @@ def call(method, path, body=None):
             raw = r.read()
             return json.loads(raw) if raw else {}
     except urllib.error.HTTPError as e:
+        if e.code in ok:
+            return {}
         sys.exit(f"App Store Connect {method} {path} -> {e.code}: {e.read().decode()[:800]}")
 
 
@@ -40,15 +45,26 @@ def app_id():
     return apps[0]["id"] if apps else None
 
 
+def bundle(identifier, name):
+    ids = call("GET", f"/bundleIds?filter[identifier]={identifier}")["data"]
+    exact = [b for b in ids if b["attributes"]["identifier"] == identifier]
+    if exact:
+        print(f"Bundle ID {identifier}: OK")
+        return exact[0]["id"]
+    b = call("POST", "/bundleIds", {"data": {"type": "bundleIds", "attributes": {
+        "identifier": identifier, "name": name, "platform": "IOS"}}})["data"]
+    print(f"Bundle ID {identifier} registrado en la cuenta.")
+    return b["id"]
+
+
 def comprobar():
-    ids = call("GET", f"/bundleIds?filter[identifier]={BUNDLE}")["data"]
-    exact = [b for b in ids if b["attributes"]["identifier"] == BUNDLE]
-    if not exact:
-        call("POST", "/bundleIds", {"data": {"type": "bundleIds", "attributes": {
-            "identifier": BUNDLE, "name": "Scorely", "platform": "IOS"}}})
-        print(f"Bundle ID {BUNDLE} registrado en la cuenta.")
-    else:
-        print(f"Bundle ID {BUNDLE}: OK")
+    for identifier, name in ((BUNDLE, "Scorely"), (WIDGET, "Scorely Widget")):
+        bid = bundle(identifier, name)
+        for cap in CAPS[identifier]:
+            # 409 = ya estaba activada
+            call("POST", "/bundleIdCapabilities", {"data": {"type": "bundleIdCapabilities", "attributes": {"capabilityType": cap},
+                 "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}}, ok=(409,))
+        print(f"  capacidades {', '.join(CAPS[identifier])}: OK")
     aid = app_id()
     if not aid:
         sys.exit(f"La app {BUNDLE} no existe todavía en App Store Connect. Créala en "

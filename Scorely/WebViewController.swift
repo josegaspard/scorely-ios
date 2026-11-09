@@ -1,6 +1,7 @@
 import UIKit
 import WebKit
 import SafariServices
+import WidgetKit
 
 /// Scorely dentro de la app: carga https://scorely.tv a pantalla completa.
 /// - Marca la sesión como «en app» (sessionStorage sc_app=1) antes de que cargue la página: la web oculta entonces
@@ -24,6 +25,7 @@ final class WebViewController: UIViewController {
     private let refresh = UIRefreshControl()
     private lazy var offline = OfflineView(strings: strings)
     private var progressObs: NSKeyValueObservation?
+    private var baseScripts: ArraySlice<WKUserScript> = []
 
     override var preferredStatusBarStyle: UIStatusBarStyle { .lightContent }
 
@@ -74,6 +76,12 @@ final class WebViewController: UIViewController {
         config.userContentController.addUserScript(
             WKUserScript(source: share, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         config.userContentController.add(WeakMessageHandler(self), name: "share")
+        // Avisos nativos: Notification/PushManager de la app para la web (ver Push.swift)
+        config.userContentController.addUserScript(
+            WKUserScript(source: NativePush.shared.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        config.userContentController.add(WeakMessageHandler(self), name: "scorelyPush")
+        baseScripts = config.userContentController.userScripts.dropLast()
+        NotificationCenter.default.addObserver(self, selector: #selector(pushStateChanged), name: NativePush.stateChanged, object: nil)
 
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
@@ -189,6 +197,7 @@ final class WebViewController: UIViewController {
 
 extension WebViewController: WKScriptMessageHandler {
     func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) {
+        if message.name == "scorelyPush" { return handlePush(message.body) }
         guard message.name == "share", let body = message.body as? [String: String] else { return }
         var items: [Any] = []
         if let u = body["url"].flatMap(URL.init(string:)) { items.append(u) }
@@ -198,6 +207,52 @@ extension WebViewController: WKScriptMessageHandler {
         let sheet = UIActivityViewController(activityItems: items, applicationActivities: nil)
         sheet.popoverPresentationController?.sourceView = view
         present(sheet, animated: true)
+    }
+}
+
+extension WebViewController {
+    /// La web pidió permiso o suscripción: se contesta a window.__scorelyPush(id, ok, {perm, token})
+    fileprivate func handlePush(_ body: Any) {
+        guard let b = body as? [String: Any], let id = b["id"] as? Int, let cmd = b["cmd"] as? String else { return }
+        let reply: (Bool, [String: String]) -> Void = { [weak self] ok, v in
+            guard let json = try? JSONSerialization.data(withJSONObject: v), let js = String(data: json, encoding: .utf8) else { return }
+            self?.webView.evaluateJavaScript("window.__scorelyPush&&window.__scorelyPush(\(id),\(ok),\(js))")
+        }
+        let push = NativePush.shared
+        if cmd == "permission" {
+            push.request { reply(true, ["perm": $0]) }
+        } else if cmd == "subscribe" {
+            push.subscribe { t in
+                if let t { reply(true, ["perm": push.permission, "token": t]) }
+                else { reply(false, ["perm": push.permission, "error": push.permission == "denied" ? "denied" : "unsupported"]) }
+            }
+        }
+    }
+
+    @objc fileprivate func pushStateChanged() {
+        guard isViewLoaded, let ucc = webView?.configuration.userContentController else { return }
+        // la próxima página ya nace con el estado nuevo; la actual se actualiza al momento
+        ucc.removeAllUserScripts()
+        baseScripts.forEach { ucc.addUserScript($0) }
+        ucc.addUserScript(WKUserScript(source: NativePush.shared.script(), injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        let p = NativePush.shared
+        webView.evaluateJavaScript("window.__scorelyPushState&&window.__scorelyPushState('\(p.permission)',\(p.token.map { "'\($0)'" } ?? "null"))")
+    }
+
+    /// Copia los equipos con aviso (localStorage sc_teams de la web) al App Group para el widget.
+    fileprivate func syncTeamsForWidget() {
+        webView.evaluateJavaScript("localStorage.getItem('sc_teams')") { v, _ in
+            guard let s = v as? String, let d = s.data(using: .utf8),
+                  let arr = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] else { return }
+            let teams = arr.compactMap { t -> String? in
+                guard let l = t["lid"] as? String, let i = (t["id"] as? String) ?? (t["id"] as? Int).map { String($0) } else { return nil }
+                return "\(l):\(i)"
+            }.joined(separator: ",")
+            if AppGroup.defaults.string(forKey: "teams") != teams {
+                AppGroup.defaults.set(teams, forKey: "teams")
+                WidgetCenter.shared.reloadAllTimelines()
+            }
+        }
     }
 }
 
@@ -227,6 +282,7 @@ extension WebViewController: WKNavigationDelegate {
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
         refresh.endRefreshing()
         offline.isHidden = true
+        syncTeamsForWidget()
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {

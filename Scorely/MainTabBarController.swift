@@ -72,8 +72,16 @@ final class MainTabBarController: UITabBarController, UITabBarControllerDelegate
     }
 
     func open(deepLink url: URL) {
+        if let nav = viewControllers?.last as? UINavigationController { nav.popToRootViewController(animated: false) }
         selectedIndex = 0
         today.open(deepLink: url)
+    }
+
+    /// Pantalla nativa del widget «Tus partidos de hoy» (desde Ajustes; también para las capturas)
+    func showWidgetPreview() {
+        selectedIndex = 3
+        guard let nav = viewControllers?.last as? UINavigationController else { return }
+        nav.pushViewController(WidgetPreviewController(edition: edition) { [weak self] in self?.open(deepLink: $0) }, animated: false)
     }
 
     func tabBarController(_ tbc: UITabBarController, shouldSelect vc: UIViewController) -> Bool {
@@ -137,8 +145,8 @@ final class SettingsViewController: UITableViewController {
     private weak var tabs: MainTabBarController?
     private var t: Strings { tabs?.edition.t ?? Edition.suggested.t }
 
-    private enum Row { case edition, account, clearCache, privacy, contact, version }
-    private let sections: [[Row]] = [[.edition, .account], [.clearCache, .privacy, .contact], [.version]]
+    private enum Row { case edition, account, notifications, widget, clearCache, privacy, contact, version }
+    private let sections: [[Row]] = [[.edition, .account], [.notifications, .widget], [.clearCache, .privacy, .contact], [.version]]
 
     init(tabs: MainTabBarController) {
         self.tabs = tabs
@@ -153,7 +161,10 @@ final class SettingsViewController: UITableViewController {
         overrideUserInterfaceStyle = .dark
         tableView.backgroundColor = Brand.background
         tableView.register(UITableViewCell.self, forCellReuseIdentifier: "c")
+        NotificationCenter.default.addObserver(self, selector: #selector(pushChanged), name: NativePush.stateChanged, object: nil)
     }
+
+    @objc private func pushChanged() { if isViewLoaded { tableView.reloadData() } }
 
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
@@ -162,7 +173,7 @@ final class SettingsViewController: UITableViewController {
 
     override func numberOfSections(in tv: UITableView) -> Int { sections.count }
     override func tableView(_ tv: UITableView, numberOfRowsInSection s: Int) -> Int { sections[s].count }
-    override func tableView(_ tv: UITableView, titleForFooterInSection s: Int) -> String? { s == 2 ? t.aboutBody : nil }
+    override func tableView(_ tv: UITableView, titleForFooterInSection s: Int) -> String? { s == 3 ? t.aboutBody : nil }
 
     override func tableView(_ tv: UITableView, cellForRowAt ip: IndexPath) -> UITableViewCell {
         let c = UITableViewCell(style: .value1, reuseIdentifier: "c")
@@ -176,6 +187,12 @@ final class SettingsViewController: UITableViewController {
             conf.image = UIImage(systemName: "globe")
         case .account:
             conf.text = t.account; conf.image = UIImage(systemName: "person.crop.circle")
+        case .notifications:
+            let p = NativePush.shared.permission
+            conf.text = t.notifications; conf.image = UIImage(systemName: "bell.badge")
+            conf.secondaryText = p == "granted" ? t.notifOn : p == "denied" ? t.notifOff : t.notifAsk
+        case .widget:
+            conf.text = t.widget; conf.image = UIImage(systemName: "square.grid.2x2")
         case .clearCache:
             conf.text = t.clearCache; conf.image = UIImage(systemName: "arrow.clockwise.circle")
             c.accessoryType = .none
@@ -207,6 +224,14 @@ final class SettingsViewController: UITableViewController {
             navigationController?.pushViewController(picker, animated: true)
         case .account:
             tabs.openInToday(tabs.edition.account)
+        case .notifications:
+            if NativePush.shared.permission == "default" {
+                NativePush.shared.subscribe { [weak self] _ in self?.tableView.reloadData() }
+            } else if let u = URL(string: UIApplication.openSettingsURLString) {
+                UIApplication.shared.open(u)   // activar o quitar en Ajustes del iPhone
+            }
+        case .widget:
+            navigationController?.pushViewController(WidgetPreviewController(edition: tabs.edition) { [weak tabs] in tabs?.open(deepLink: $0) }, animated: true)
         case .clearCache:
             let types: Set<String> = [WKWebsiteDataTypeDiskCache, WKWebsiteDataTypeMemoryCache, WKWebsiteDataTypeFetchCache]
             WKWebsiteDataStore.default().removeData(ofTypes: types, modifiedSince: .distantPast) { [weak self] in

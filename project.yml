@@ -5,17 +5,22 @@ options:
     iOS: "15.0"
 settings:
   base:
-    MARKETING_VERSION: "1.1.0"
-    CURRENT_PROJECT_VERSION: "2"
+    MARKETING_VERSION: "1.2.0"
+    CURRENT_PROJECT_VERSION: "3"
     SWIFT_VERSION: "5.0"
+    # Team ID de Apple: vacío aquí (compilación sin firmar); testflight.yml lo pasa con DEVELOPMENT_TEAM=$APPLE_TEAM_ID
     DEVELOPMENT_TEAM: ""
 targets:
   Scorely:
     type: application
     platform: iOS
-    sources: [Scorely]
+    sources: [Scorely, Shared]
+    dependencies:
+      - target: ScorelyWidget
+        embed: true
     settings:
       base:
+        CODE_SIGN_ENTITLEMENTS: Scorely/Scorely.entitlements
         PRODUCT_BUNDLE_IDENTIFIER: bet.scorely.app
         PRODUCT_NAME: Scorely
         TARGETED_DEVICE_FAMILY: "1"
@@ -42,3 +47,24 @@ targets:
           - CFBundleURLName: bet.scorely.app
             CFBundleURLSchemes: [scorely]
         LSApplicationQueriesSchemes: [whatsapp, tg, fb, twitter, mailto, tel]
+  ScorelyWidget:
+    type: app-extension
+    platform: iOS
+    sources: [ScorelyWidget, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: bet.scorely.app.widget
+        PRODUCT_NAME: ScorelyWidget
+        TARGETED_DEVICE_FAMILY: "1"
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_ENTITLEMENTS: ScorelyWidget/ScorelyWidget.entitlements
+        GENERATE_INFOPLIST_FILE: NO
+        SKIP_INSTALL: YES
+    info:
+      path: ScorelyWidget/Info.plist
+      properties:
+        CFBundleDisplayName: Scorely
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

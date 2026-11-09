@@ -23,4 +23,13 @@ for ED in es-mx pt-br en-us; do
     xcrun simctl terminate "$UDID" bet.scorely.app
   done
 done
+# Funciones nativas (norma 4.2): pantalla del widget «Tus partidos de hoy» y permiso de avisos de gol
+for ED in es-mx pt-br en-us; do
+  xcrun simctl launch "$UDID" bet.scorely.app -edition "$ED" -widgetPreview 1; shot "$ED-widget" 14
+  xcrun simctl terminate "$UDID" bet.scorely.app
+done
+xcrun simctl launch "$UDID" bet.scorely.app -edition es-mx -askPush 1; shot es-mx-avisos 9
+xcrun simctl terminate "$UDID" bet.scorely.app || true
+# El widget va dentro de la app
+ls "$APP/PlugIns" && test -d "$APP/PlugIns/ScorelyWidget.appex"
 ls -la "$OUT"

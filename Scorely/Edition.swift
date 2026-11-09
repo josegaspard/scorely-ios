@@ -38,7 +38,10 @@ struct Edition: Equatable {
         return all.first { $0.code == code }
     }
 
-    static func save(_ e: Edition) { UserDefaults.standard.set(e.code, forKey: key) }
+    static func save(_ e: Edition) {
+        UserDefaults.standard.set(e.code, forKey: key)
+        AppGroup.defaults.set(e.code, forKey: "edition")   // el widget usa la misma edición
+    }
 
     static var suggested: Edition {
         let region = (Locale.current.regionCode ?? "").lowercased()
@@ -52,6 +55,7 @@ struct Strings {
     let today, results, news, settings: String
     let chooseEdition, chooseEditionBody, edition, account, privacy, contact, clearCache, cacheCleared, version, about, aboutBody: String
     let offlineTitle, offlineBody, retry, cancel: String
+    let notifications, notifOn, notifOff, notifAsk, widget, widgetHelp: String
 
     static func `for`(_ lang: String) -> Strings {
         switch lang {
@@ -60,19 +64,25 @@ struct Strings {
             chooseEdition: "Escolha sua edição", chooseEditionBody: "Partidas, horários e notícias do seu país. Você pode mudar depois em Ajustes.",
             edition: "Edição", account: "Minha conta", privacy: "Política de privacidade", contact: "Contato", clearCache: "Limpar cache",
             cacheCleared: "Cache limpo", version: "Versão", about: "Sobre", aboutBody: "Placar ao vivo, tabelas, estatísticas e notícias. Scorely não aceita apostas.",
-            offlineTitle: "Sem conexão", offlineBody: "Verifique sua internet e tente novamente.", retry: "Tentar de novo", cancel: "Cancelar")
+            offlineTitle: "Sem conexão", offlineBody: "Verifique sua internet e tente novamente.", retry: "Tentar de novo", cancel: "Cancelar",
+            notifications: "Alertas de gol", notifOn: "Ativados", notifOff: "Desativados", notifAsk: "Ativar",
+            widget: "Widget «Seus jogos de hoje»", widgetHelp: "Mantenha pressionada a tela de início, toque em + e escolha Scorely.")
         case "en": return Strings(
             today: "Today", results: "Results", news: "News", settings: "Settings",
             chooseEdition: "Choose your edition", chooseEditionBody: "Matches, kick-off times and news for your country. You can change it later in Settings.",
             edition: "Edition", account: "My account", privacy: "Privacy policy", contact: "Contact", clearCache: "Clear cache",
             cacheCleared: "Cache cleared", version: "Version", about: "About", aboutBody: "Live scores, tables, stats and news. Scorely does not take bets.",
-            offlineTitle: "No connection", offlineBody: "Check your internet connection and try again.", retry: "Try again", cancel: "Cancel")
+            offlineTitle: "No connection", offlineBody: "Check your internet connection and try again.", retry: "Try again", cancel: "Cancel",
+            notifications: "Goal alerts", notifOn: "On", notifOff: "Off", notifAsk: "Turn on",
+            widget: "“Your matches today” widget", widgetHelp: "Touch and hold your Home Screen, tap + and choose Scorely.")
         default: return Strings(
             today: "Hoy", results: "Resultados", news: "Noticias", settings: "Ajustes",
             chooseEdition: "Elige tu edición", chooseEditionBody: "Partidos, horarios y noticias de tu país. Puedes cambiarla luego en Ajustes.",
             edition: "Edición", account: "Mi cuenta", privacy: "Política de privacidad", contact: "Contacto", clearCache: "Borrar caché",
             cacheCleared: "Caché borrada", version: "Versión", about: "Acerca de", aboutBody: "Resultados en vivo, tablas, estadísticas y noticias. Scorely no recibe apuestas.",
-            offlineTitle: "Sin conexión", offlineBody: "Revisa tu internet e inténtalo de nuevo.", retry: "Reintentar", cancel: "Cancelar")
+            offlineTitle: "Sin conexión", offlineBody: "Revisa tu internet e inténtalo de nuevo.", retry: "Reintentar", cancel: "Cancelar",
+            notifications: "Avisos de gol", notifOn: "Activados", notifOff: "Desactivados", notifAsk: "Activar",
+            widget: "Widget «Tus partidos de hoy»", widgetHelp: "Mantén pulsada la pantalla de inicio, toca + y elige Scorely.")
         }
     }
 }
