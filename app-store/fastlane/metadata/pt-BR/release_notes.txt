@@ -1,1 +1,1 @@
-Primeira versão do Scorely para iPhone: resultados ao vivo, tabelas, estatísticas, notícias por país, seletor de edição, compartilhar e modo sem conexão.
+Scorely para iPhone: placar ao vivo, tabelas e notícias por país, alertas de gol dos seus times, widget «Seus jogos de hoje» e links que abrem no app.

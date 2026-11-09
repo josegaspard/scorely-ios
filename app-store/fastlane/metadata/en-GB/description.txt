@@ -12,6 +12,9 @@ What you get in Scorely:
 • Community predictions and a tipster ranking, with points and badges only, no money involved.
 
 Built for iPhone:
+• Goal alerts on your iPhone: pick your teams and we let you know at kick-off, on every goal, red card and at full time. Tap the alert to open the match.
+• “Your matches today” Home Screen widget in three sizes, with your teams first and live scores.
+• scorely.tv links shared with you open straight in the app.
 • A tab bar that takes you straight to Today, Results, News and Settings.
 • Edition picker: United Kingdom, United States, Spain, Mexico, Peru, Colombia, Chile, Argentina and Brazil. Each edition has its own leagues and local time, and you can switch any time.
 • Share any match with the iPhone share sheet.

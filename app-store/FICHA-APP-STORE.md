@@ -1,17 +1,25 @@
 # Ficha de App Store Connect: Scorely para iPhone
 
-App: **Scorely** · bundle `bet.scorely.app` · versión 1.0.0 (build 1) · solo iPhone · iOS 15 o superior · gratis.
-Preparada el 11-oct-2026 con la ficha de Google Play (`android/PLAY-STORE.md`), la web en vivo (scorely.bet, /privacidad/, /en-gb/privacy/, /sobre-scorely/) y las normas de Apple vigentes.
+App: **Scorely** · bundle `bet.scorely.app` (+ widget `bet.scorely.app.widget`) · versión 1.2.0 (build = número de run de TestFlight) · solo iPhone · iOS 15 o superior · gratis.
+Preparada el 11-oct-2026 con la ficha de Google Play (`android/PLAY-STORE.md`), la web en vivo (scorely.tv, /privacidad/, /en-gb/privacy/, /sobre-scorely/) y las normas de Apple vigentes.
 
 Los textos están listos para subirse solos con `fastlane deliver` desde `fastlane/metadata/`. Si cambias un texto, edítalo en `generar_metadata.py` y vuelve a correrlo: el script reescribe los ficheros y comprueba los límites.
+
+## Actualización 9-nov-2026 (v1.2.0): lista para enviar en cuanto exista la cuenta
+
+- **Funciones nativas para la norma 4.2, en el build:** avisos de gol por APNs (permiso nativo, token enviado a scorely.tv con la sesión del usuario mediante /api/push/subscribe, tocar el aviso abre el partido), widget WidgetKit «Tus partidos de hoy» (pequeño, mediano y grande; también en Ajustes > Widget), Universal Links `applinks:scorely.tv`, App Group `group.bet.scorely.app`. Capturas nuevas en el artefacto de CI: `<edición>-widget.png` y `es-mx-avisos.png` (diálogo de permiso del sistema).
+- **Hecho desde el 11-oct:** «Borrar cuenta» en vivo (12-oct, Mi cuenta), GA4 sin uso publicitario en la app (Tracking = No), solo iPhone, capturas 6,9".
+- **Servidor (rama `feat/app-tiendas-push`, sin publicar):** envío a APNs con la clave .p8 (variables `APNS_KEY_ID`, `APNS_TEAM_ID`, `APNS_P8_PATH`), `apple-app-site-association` con `APPLE_TEAM_ID` y `/api/app/hoy` para el widget. Hasta publicarla, el widget sale vacío y los avisos de iPhone no llegan.
+- **App Privacy, cambio por los avisos:** «Identificadores → ID de dispositivo» pasa a usarse también para **Funcionalidad de la app** (el token de avisos va vinculado a la cuenta). Sigue sin seguimiento.
+- **Sigue pendiente de Jose:** cuenta Apple Developer, clave de API (4 secretos), clave APNs .p8, crear la app en App Store Connect, cuenta demo para el revisor y nombre + teléfono de contacto (`review_information/`).
 
 ## 0. Lo que hay que resolver ANTES de enviar a revisión
 
 | # | Pendiente | Por qué |
 |---|---|---|
-| 1 | **Borrar la cuenta desde dentro de la app.** Hoy NO existe: la web solo dice «escribe a privacidad@scorely.bet» (comprobado en /privacidad/, en /es-pe/cuenta/ y en `app.js` el 11-oct). | La norma 5.1.1(v) obliga a toda app que permite crear una cuenta a ofrecer el borrado dentro de la app. Las notas para el revisor ya dicen «Account > Delete account»: hay que construirlo con ese nombre, o cambiar la nota. Es la causa de rechazo más probable. |
+| 1 | **Borrar la cuenta desde dentro de la app.** Hoy NO existe: la web solo dice «escribe a contact@scorely.tv» (comprobado en /privacidad/, en /es-pe/cuenta/ y en `app.js` el 11-oct). | La norma 5.1.1(v) obliga a toda app que permite crear una cuenta a ofrecer el borrado dentro de la app. Las notas para el revisor ya dicen «Account > Delete account»: hay que construirlo con ese nombre, o cambiar la nota. Es la causa de rechazo más probable. |
 | 2 | **Cuenta demo** para el revisor. `~/.credentials/scorely-app-review.txt` aún no existe. | Sin cuenta demo Apple rechaza las apps con login (norma 2.1). Cuando exista el fichero, se vuelve a correr `generar_metadata.py` y rellena `demo_user.txt`. La contraseña se pasa al subir y no se guarda en el repo. |
-| 3 | **Nombre, apellido y teléfono de contacto** para el revisor (`review_information/`). | Apple los pide. Puse el correo `privacidad@scorely.bet` (es el único contacto público de la web). Falta confirmar que alguien lo lee. |
+| 3 | **Nombre, apellido y teléfono de contacto** para el revisor (`review_information/`). | Apple los pide. Puse el correo `contact@scorely.tv` (es el único contacto público de la web). Falta confirmar que alguien lo lee. |
 | 4 | ~~GA4 dentro de la app sin uso publicitario~~ **HECHO en la app (11-oct)** | La app fija, antes de que cargue GTM, el consentimiento `ad_storage`/`ad_user_data`/`ad_personalization` = denied y `allow_google_signals=false`. Respuesta App Privacy: **Seguimiento = No**, sin ATT. |
 | 5 | ~~`TARGETED_DEVICE_FAMILY`~~ **HECHO (11-oct): solo iPhone (`"1"`)** | No hacen falta capturas de iPad. |
 | 6 | **Política de privacidad** dice «la app Scorely para Android». | Tiene que nombrar también la app de iPhone y no hablar de «Chrome a pantalla completa». No hay versión en portugués: /pt-br/privacidade/ da 404, así que pt-BR apunta a la española. |
@@ -49,28 +57,28 @@ Descripciones: es 1.668 · pt 1.616 · en-US 1.532 · en-GB 1.538 caracteres.
 - **Palabras clave:** marcador,goles,liga mx,partidos,hoy,pronósticos,tipsters,noticias,champions,libertadores,goleadores
 - **Promocional:** Marcadores en vivo, tablas, estadísticas y noticias propias de tu país, con la hora local. Elige tu edición y sigue la Liga MX y el resto de ligas en un solo lugar.
 - **Notas de la versión:** Primera versión de Scorely para iPhone: resultados en vivo, tablas, estadísticas, noticias por país, selector de edición, compartir y modo sin conexión.
-- **URLs:** soporte https://scorely.bet/es-mx/sobre-scorely/#contacto · marketing https://scorely.bet/es-mx/ · privacidad https://scorely.bet/privacidad/
+- **URLs:** soporte https://scorely.tv/es-mx/sobre-scorely/#contacto · marketing https://scorely.tv/es-mx/ · privacidad https://scorely.tv/privacidad/
 
 ### es-ES
-Igual que es-MX, pero las palabras clave cambian «liga mx» y «libertadores» por «laliga» y «premier»: marcador,goles,laliga,partidos,hoy,pronósticos,tipsters,noticias,champions,premier,goleadores. El texto promocional habla de LaLiga y la descripción pone primero LaLiga y España. Soporte https://scorely.bet/es-es/sobre-scorely/#contacto · marketing https://scorely.bet/es-es/
+Igual que es-MX, pero las palabras clave cambian «liga mx» y «libertadores» por «laliga» y «premier»: marcador,goles,laliga,partidos,hoy,pronósticos,tipsters,noticias,champions,premier,goleadores. El texto promocional habla de LaLiga y la descripción pone primero LaLiga y España. Soporte https://scorely.tv/es-es/sobre-scorely/#contacto · marketing https://scorely.tv/es-es/
 
 ### pt-BR
 - **Subtítulo:** Futebol, tabelas e notícias
 - **Palavras-chave:** resultados,gols,brasileirão,jogos,hoje,palpites,tipsters,libertadores,champions,artilheiros
 - **Promocional:** Placares ao vivo, tabelas, estatísticas e notícias próprias do seu país, no seu horário. Escolha a edição e acompanhe o Brasileirão e outras ligas em um só lugar.
-- **URLs:** suporte https://scorely.bet/pt-br/sobre-o-scorely/#contato · marketing https://scorely.bet/pt-br/ · privacidade https://scorely.bet/privacidad/ (TODO: no hay versión en portugués)
+- **URLs:** suporte https://scorely.tv/pt-br/sobre-o-scorely/#contato · marketing https://scorely.tv/pt-br/ · privacidade https://scorely.tv/privacidad/ (TODO: no hay versión en portugués)
 
 ### en-US
 - **Subtitle:** Soccer stats, tables & news
 - **Keywords:** results,goals,mls,nfl,mlb,nhl,fixtures,today,predictions,tipsters,premier league,top scorers
 - **Promotional:** Live scores, tables, stats and our own news for your country, in your local time. Pick your edition and follow soccer, NFL, NBA, MLB and NHL in one place.
-- **URLs:** support https://scorely.bet/en-us/about/#contact · marketing https://scorely.bet/en-us/ · privacy https://scorely.bet/en-gb/privacy/
+- **URLs:** support https://scorely.tv/en-us/about/#contact · marketing https://scorely.tv/en-us/ · privacy https://scorely.tv/en-gb/privacy/
 
 ### en-GB
 - **Subtitle:** Football tables, stats & news
 - **Keywords:** results,goals,premier league,fixtures,today,predictions,tipsters,champions league,top scorers,soccer
 - **Promotional:** Live scores, tables, stats and our own news for your country, in your local time. Pick your edition and follow the Premier League and every other league in one place.
-- **URLs:** support https://scorely.bet/en-gb/about/#contact · marketing https://scorely.bet/en-gb/ · privacy https://scorely.bet/en-gb/privacy/
+- **URLs:** support https://scorely.tv/en-gb/about/#contact · marketing https://scorely.tv/en-gb/ · privacy https://scorely.tv/en-gb/privacy/
 
 ### Descripción (es-MX; las demás en `fastlane/metadata/<locale>/description.txt`)
 
@@ -83,7 +91,7 @@ Igual que es-MX, pero las palabras clave cambian «liga mx» y «libertadores» 
 > La cuenta es opcional. Scorely no acepta apuestas ni pagos y la app no enlaza a casas de apuestas. Contenido para mayores de 18 años.
 
 Decisiones sobre el texto:
-- **No se prometen avisos de gol.** En Android sí, porque la app es Chrome. En iPhone la vista web de la app no recibe avisos push web y la app todavía no tiene avisos nativos. Si se añaden, se suman a la descripción.
+- **Avisos de gol y widget ya se prometen (9-nov, v1.2.0)**: están en el build y la descripción los nombra. Ojo: necesitan la rama de servidor publicada y la clave APNs, o el revisor verá el widget vacío.
 - **Ninguna palabra clave sobre apuestas o cuotas** («apuestas», «cuotas», «bet», «odds»). Atraerían una revisión con la norma 5.3 y no van con lo que la app enseña.
 - Las funciones de iPhone (pestañas, selector, compartir, sin conexión, ajustes) son las que me pasaron como parte de la app. **Hay que comprobar que todas estén en el build que se envíe**: Apple rechaza una descripción que promete algo que la app no hace (norma 2.3).
 
@@ -103,7 +111,7 @@ Decisiones sobre el texto:
 | Contenido generado por usuarios | **Sí** | Nombres de usuario y perfiles públicos de tipsters con sus pronósticos. |
 | Mensajes y chat | No | No hay chat ni mensajes entre usuarios (según la ficha de Play). |
 | Publicidad | **Sí** | Aunque la app oculta los banners de casas, la web tiene banners internos y un panel de campañas CPM/CPC por país que pueden mostrar publicidad pagada. Si se asegura que en la app no sale ninguna campaña pagada → «No». No cambia la edad. |
-| Acceso web sin restricciones | **No** | La app solo navega por scorely.bet. Los enlaces externos se abren en Safari y /ir/ está bloqueado. Si se respondiera «Sí», daría 16+. |
+| Acceso web sin restricciones | **No** | La app solo navega por scorely.tv. Los enlaces externos se abren en Safari y /ir/ está bloqueado. Si se respondiera «Sí», daría 16+. |
 | Controles parentales / verificación de edad | No | La web solo declara «mayores de 18», sin comprobarlo. |
 
 Por qué 18+ es lo correcto y además conviene:
@@ -150,7 +158,7 @@ Notas:
 - La dirección IP que usa Cloudflare para frenar abusos se trata al momento y no se guarda. Según Apple, eso no es «recoger».
 - La contraseña se guarda solo como hash y no es un tipo de dato aparte en el formulario de Apple.
 - La suscripción push solo existe en la web y en Android. En iPhone no aplica mientras no haya avisos nativos. Si se añaden, «ID de dispositivo» pasa a usarse también para «Funcionalidad de la app».
-- URL de la política: https://scorely.bet/privacidad/ (en inglés, https://scorely.bet/en-gb/privacy/).
+- URL de la política: https://scorely.tv/privacidad/ (en inglés, https://scorely.tv/en-gb/privacy/).
 
 ## 6. Precio y disponibilidad
 
@@ -165,7 +173,7 @@ Notas:
 
 | Norma | Riesgo | Cómo se cubre | Qué falta |
 |---|---|---|---|
-| **4.2 / 4.2.2 Funcionalidad mínima** («no un sitio web reempaquetado») | **Alto.** Es una vista web de scorely.bet. | Partes nativas: barra de pestañas, selector de edición nativo, hoja de compartir del sistema, pantalla sin conexión con reintento, deslizar para recargar, Ajustes nativos (edición, borrar caché, privacidad, contacto, versión), enlaces externos en Safari. Además, contenido propio (noticias por país, estadísticas, pronósticos), no un agregador de enlaces. | Que todo eso esté en el build. Para ir más seguro: avisos de gol nativos (APNs) o un widget de partidos, que son lo que más convence a un revisor. Contarlo en las notas (ya está). |
+| **4.2 / 4.2.2 Funcionalidad mínima** («no un sitio web reempaquetado») | **Alto.** Es una vista web de scorely.tv. | Partes nativas: barra de pestañas, selector de edición nativo, hoja de compartir del sistema, pantalla sin conexión con reintento, deslizar para recargar, Ajustes nativos (edición, borrar caché, privacidad, contacto, versión), enlaces externos en Safari. Además, contenido propio (noticias por país, estadísticas, pronósticos), no un agregador de enlaces. | Que todo eso esté en el build. Para ir más seguro: avisos de gol nativos (APNs) o un widget de partidos, que son lo que más convence a un revisor. Contarlo en las notas (ya está). |
 | **5.3 Apuestas** | **Medio.** El nombre de dominio «.bet», las cuotas, los pronósticos y el ranking de tipsters. | La app oculta `[data-afi]`, `a[href^="/ir/"]`, `a[rel~=sponsored]` y `[data-operador]` (regla `html.en-app` en vivo) y bloquea /ir/. Los puntos no valen dinero. Clasificación 18+. Las notas del revisor lo explican. Sin palabras clave de apuestas. | Que las capturas no muestren cuotas. **HECHO en la app (11-oct):** dentro de la app la palabra DraftKings se quita o se cambia por «el mercado» en todos los textos de cuotas (la web no cambia). Las reseñas de casas del blog están en `_no-publicar`: que siga así. |
 | **5.1.1(v) Borrar la cuenta** | **Muy alto hoy.** | La nota dice «Account > Delete account». | **Construirlo** (punto 0.1). |
 | **2.1 Información completa** | Alto si falta la cuenta demo. | La cuenta es opcional y todo se ve sin entrar. | Cuenta demo con pronósticos y favoritos ya hechos (punto 0.2). |
@@ -176,7 +184,7 @@ Notas:
 
 ## 8. Información para la revisión (`review_information/`)
 
-- Nombre y apellido: **TODO** · Teléfono: **TODO** · Correo: privacidad@scorely.bet (falta confirmar que alguien lo lee).
+- Nombre y apellido: **TODO** · Teléfono: **TODO** · Correo: contact@scorely.tv (falta confirmar que alguien lo lee).
 - Usuario demo: **TODO** (lo rellena `generar_metadata.py` cuando exista `~/.credentials/scorely-app-review.txt`). Contraseña: se pasa al subir y nunca se guarda en el repositorio (`demo_password.txt` queda con TODO).
 - Notas (en inglés, `notes.txt`): qué es la app, que no permite apostar ni enlaza a casas, que oculta banners y bloquea /ir/, que los puntos no valen dinero, las funciones nativas, la cuenta opcional y cómo se borra: Account > Delete account.
 

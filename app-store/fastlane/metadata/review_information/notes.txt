@@ -2,10 +2,10 @@ Scorely is a sports information app: live scores, fixtures, league tables, team 
 
 No gambling: the app does not take bets, deposits or payments and has no real-money games. It does not link to bookmakers: inside the app, bookmaker banners, sponsored links and affiliate redirects (/ir/ paths) are hidden, and /ir/ navigation is blocked. Community predictions and the tipster ranking only award points and badges with no monetary value; they cannot be exchanged for money or prizes. Some match pages show odds and implied win probabilities as sports information only; they cannot be acted on in the app. The app is rated 18+.
 
-Native features: tab bar (Today, Results, News, Settings), native edition/country picker, native share sheet, offline screen with retry, pull to refresh, and a Settings screen (edition, clear cache, privacy policy, contact, version). Links to scorely.bet stay in the app; any other external link opens in Safari.
+Native features: goal alerts through Apple Push Notification service (UNUserNotificationCenter; users pick teams and alert types, tapping an alert opens the match), a WidgetKit Home Screen widget "Your matches today" (small, medium, large; also previewed in Settings > widget), Universal Links for scorely.tv, tab bar (Today, Results, News, Settings), native edition/country picker, native share sheet, offline screen with retry, pull to refresh, and a Settings screen (edition, clear cache, privacy policy, contact, version). Links to scorely.tv stay in the app; any other external link opens in Safari.
 
 Account: optional. Every section can be used without signing in. Signing in lets users save favourites, make predictions and follow tipsters. A demo account is provided in the sign-in fields of this review form.
 
 Account deletion: signed-in users can delete their account and all its data from inside the app: Account > Delete account.
 
-Privacy policy: https://scorely.bet/en-gb/privacy/
+Privacy policy: https://scorely.tv/en-gb/privacy/

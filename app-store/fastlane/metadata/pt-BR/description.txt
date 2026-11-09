@@ -12,6 +12,9 @@ O que você encontra no Scorely:
 • Palpites da comunidade e ranking de tipsters, só com pontos e insígnias, sem dinheiro.
 
 Feito para o iPhone:
+• Alertas de gol no seu iPhone: escolha seus times e avisamos o início, cada gol, os vermelhos e o fim. Ao tocar no alerta, o jogo abre.
+• Widget «Seus jogos de hoje» para a tela de início, em três tamanhos, com seus times primeiro e o placar ao vivo.
+• Os links de scorely.tv que compartilharem com você abrem direto no app.
 • Barra de abas para ir direto a Hoje, Resultados, Notícias e Ajustes.
 • Seletor de edição: Brasil, Peru, México, Colômbia, Chile, Argentina, Espanha, Reino Unido e Estados Unidos. Cada edição tem suas ligas e seu horário local, e você pode trocar quando quiser.
 • Compartilhe qualquer jogo pelo menu de compartilhamento do iPhone.

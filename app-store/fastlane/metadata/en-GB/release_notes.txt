@@ -1,1 +1,1 @@
-First release of Scorely for iPhone: live scores, tables, stats, news by country, edition picker, sharing and an offline screen.
+Scorely for iPhone: live scores, tables and news by country, goal alerts for your teams, a “Your matches today” widget and links that open in the app.
