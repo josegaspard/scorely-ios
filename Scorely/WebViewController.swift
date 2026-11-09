@@ -245,7 +245,8 @@ extension WebViewController {
             guard let s = v as? String, let d = s.data(using: .utf8),
                   let arr = (try? JSONSerialization.jsonObject(with: d)) as? [[String: Any]] else { return }
             let teams = arr.compactMap { t -> String? in
-                guard let l = t["lid"] as? String, let i = (t["id"] as? String) ?? (t["id"] as? Int).map { String($0) } else { return nil }
+                let i = (t["id"] as? String) ?? (t["id"] as? Int).map(String.init(describing:))
+                guard let l = t["lid"] as? String, let i else { return nil }
                 return "\(l):\(i)"
             }.joined(separator: ",")
             if AppGroup.defaults.string(forKey: "teams") != teams {
