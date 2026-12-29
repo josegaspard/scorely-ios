@@ -2,7 +2,7 @@
 """Genera fastlane/metadata de Scorely iOS y comprueba los límites de App Store Connect."""
 import os, sys
 
-BASE = "/Users/josegaspard/clients/scorely-bet-2026-10-06/ios/app-store/fastlane/metadata"
+BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "fastlane/metadata")
 CRED = os.path.expanduser("~/.credentials/scorely-app-review.txt")
 
 ES_PRIV = "https://scorely.tv/privacidad/"

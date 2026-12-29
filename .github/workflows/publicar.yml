@@ -1,0 +1,55 @@
+name: Subir ficha y enviar a revisión
+# Se lanza a mano cuando el build ya está procesado en TestFlight (flujo «Firmar y subir a TestFlight»).
+# Sube textos y capturas de app-store/fastlane a App Store Connect y, si se marca, envía la versión a revisión.
+# Secretos: los 3 de la clave de API (ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8_BASE64) y los datos del revisor:
+#   REVIEW_FIRST_NAME, REVIEW_LAST_NAME, REVIEW_PHONE (con prefijo, p. ej. +52...), REVIEW_DEMO_PASSWORD
+# A mano en App Store Connect antes de enviar (la API no los cubre): «Privacidad de la app» y «Clasificación por edad»
+# (respuestas en app-store/FICHA-APP-STORE.md).
+on:
+  workflow_dispatch:
+    inputs:
+      enviar:
+        description: "Enviar a revisión al terminar (si no, solo sube la ficha)"
+        type: boolean
+        default: false
+jobs:
+  ficha:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clave de API y datos del revisor
+        env:
+          KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ISSUER: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          NOMBRE: ${{ secrets.REVIEW_FIRST_NAME }}
+          APELLIDO: ${{ secrets.REVIEW_LAST_NAME }}
+          TELEFONO: ${{ secrets.REVIEW_PHONE }}
+          CLAVE_DEMO: ${{ secrets.REVIEW_DEMO_PASSWORD }}
+        run: |
+          for v in KEY_ID ISSUER P8 NOMBRE APELLIDO TELEFONO CLAVE_DEMO; do [ -n "${!v}" ] || { echo "Falta el secreto de $v"; exit 1; }; done
+          echo "$P8" | base64 --decode > "$RUNNER_TEMP/AuthKey.p8"
+          python3 - <<'PY'
+          import json, os
+          t = os.environ["RUNNER_TEMP"]
+          json.dump({"key_id": os.environ["KEY_ID"], "issuer_id": os.environ["ISSUER"],
+                     "key": open(f"{t}/AuthKey.p8").read(), "in_house": False}, open(f"{t}/asc.json", "w"))
+          r = "app-store/fastlane/metadata/review_information"
+          for f, v in (("first_name", "NOMBRE"), ("last_name", "APELLIDO"), ("phone_number", "TELEFONO"), ("demo_password", "CLAVE_DEMO")):
+              open(f"{r}/{f}.txt", "w").write(os.environ[v])
+          PY
+          if grep -rlx "TODO" app-store/fastlane/metadata; then echo "Quedan ficheros con TODO en la ficha"; exit 1; fi
+      - name: Subir ficha con fastlane deliver
+        run: |
+          brew install fastlane
+          VERSION=$(grep -E '^\s*MARKETING_VERSION:' project.yml | head -1 | sed -E 's/.*"([^"]+)".*/\1/')
+          fastlane deliver --api_key_path "$RUNNER_TEMP/asc.json" --app_identifier bet.scorely.app \
+            --app_version "$VERSION" --platform ios \
+            --metadata_path app-store/fastlane/metadata --screenshots_path app-store/fastlane/screenshots \
+            --skip_binary_upload true --overwrite_screenshots true --force true \
+            --run_precheck_before_submit false --automatic_release true \
+            --submit_for_review ${{ inputs.enviar }} \
+            --submission_information '{"add_id_info_uses_idfa":false,"export_compliance_uses_encryption":false}'
+      - name: Borrar la clave
+        if: always()
+        run: rm -f "$RUNNER_TEMP/AuthKey.p8" "$RUNNER_TEMP/asc.json"
