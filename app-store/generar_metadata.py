@@ -184,7 +184,7 @@ for loc, d in L.items():
         if k == "keywords" and (", " in v or v.endswith(",")):
             print("  keywords con espacio tras coma"); ok = False
 
-w(f"{BASE}/copyright.txt", "2026 Scorely")
+w(f"{BASE}/copyright.txt", "2026 Cool Cactus Media S.A.C.")
 w(f"{BASE}/primary_category.txt", "SPORTS")
 w(f"{BASE}/secondary_category.txt", "NEWS")
 R = f"{BASE}/review_information"
