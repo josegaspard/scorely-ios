@@ -16,16 +16,18 @@ shot() { sleep "$2"; xcrun simctl io "$UDID" screenshot "$OUT/$1.png"; }
 # 0. Selector de edición (primera vez)
 xcrun simctl launch "$UDID" bet.scorely.app; shot 00-selector 6
 xcrun simctl terminate "$UDID" bet.scorely.app
-for ED in es-mx pt-br en-us; do
+EDS="es-mx es-es pt-br en-us en-gb"
+for ED in $EDS; do
   for TAB in 0 1 2 3; do
     xcrun simctl launch "$UDID" bet.scorely.app -edition "$ED" -startTab "$TAB"
-    if [ "$TAB" = 3 ]; then shot "$ED-$TAB" 4; else shot "$ED-$TAB" 22; fi
+    # El servidor puede tardar: espera larga para que carguen escudos y fotos antes de la captura
+    if [ "$TAB" = 3 ]; then shot "$ED-$TAB" 4; else shot "$ED-$TAB" 45; fi
     xcrun simctl terminate "$UDID" bet.scorely.app
   done
 done
 # Funciones nativas (norma 4.2): pantalla del widget «Tus partidos de hoy» y permiso de avisos de gol
-for ED in es-mx pt-br en-us; do
-  xcrun simctl launch "$UDID" bet.scorely.app -edition "$ED" -widgetPreview 1; shot "$ED-widget" 14
+for ED in $EDS; do
+  xcrun simctl launch "$UDID" bet.scorely.app -edition "$ED" -widgetPreview 1; shot "$ED-widget" 20
   xcrun simctl terminate "$UDID" bet.scorely.app
 done
 xcrun simctl launch "$UDID" bet.scorely.app -edition es-mx -askPush 1; shot es-mx-avisos 9
